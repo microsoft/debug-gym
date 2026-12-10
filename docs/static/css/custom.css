@@ -76,6 +76,17 @@ a:hover {
   color: var(--color-primary-dark);
 }
 
+.blog-content a:not(.pd-full-dashboard-link) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.12em;
+}
+
+.blog-content a:not(.pd-full-dashboard-link):hover,
+.blog-content a:not(.pd-full-dashboard-link):focus-visible {
+  text-decoration-thickness: 2px;
+}
+
 .button.is-primary,
 .button.is-dark,
 .button.is-link {

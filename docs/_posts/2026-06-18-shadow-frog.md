@@ -118,7 +118,7 @@ Before measuring what the shadow enables, we verify the agent can read it back. 
 
 <div style="background: linear-gradient(135deg, #f0fdf4, #f8fafc); border-radius: 10px; padding: 20px 24px; border: 1px solid #d1d5db; margin: 16px 0; font-size: 0.92em; line-height: 1.6; overflow-wrap: break-word; word-break: break-word;">
   <div style="margin-bottom: 14px;">
-    <span style="display: inline-block; background: #059669; color: white; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.5px;">Needle</span>
+    <span style="display: inline-block; background: #065f46; color: white; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.5px;">Needle</span>
     <span style="color: #6b7280; font-size: 0.85em; margin-left: 8px; word-break: break-all;">.shadow/django/db/models/query_utils.py.md &rarr; Q</span>
   </div>
   <div style="color: #1e293b; font-style: italic; padding-left: 12px; border-left: 3px solid #10b981;">
@@ -140,7 +140,7 @@ Across **69,342 runs** sweeping django + fastapi, 5 shadow sizes (50 → 35k nee
 On the example above, the contrast is even starker:
 
 <div style="background: #f8fafc; border-radius: 8px; padding: 16px 20px; border: 1px solid #e5e7eb; margin: 16px 0; font-size: 0.9em; line-height: 1.7; color: #374151; overflow-wrap: break-word; word-break: break-word;">
-  <strong>Shadow-Frog:</strong> glob → view the 20-line file → answer. <span style="color: #059669; font-weight: 600;">4 calls, recall 100%.</span><br>
+  <strong>Shadow-Frog:</strong> glob → view the 20-line file → answer. <span style="color: #047857; font-weight: 600;">4 calls, recall 100%.</span><br>
   <strong>Flat shadow:</strong> 7 calls orienting inside a 9,301-line monolith, found the needles on call #8, ran out of budget before answering. <span style="color: #dc2626; font-weight: 600;">Recall 0%.</span><br>
   <strong>No shadow:</strong> grepped the source for <code>class Q</code>, found the definition, but planted facts exist only in the shadow. <span style="color: #dc2626; font-weight: 600;">Recall 0%.</span>
 </div>

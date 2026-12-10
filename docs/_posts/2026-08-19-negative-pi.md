@@ -31,12 +31,12 @@ description: "We propose a simple method to unlock the value of failed agent tra
     --text:         #1e293b;
     --text-muted:   #6b7280;
     --text-light:   #94a3b8;
-    --accent:       #059669;
+    --accent:       #047857;
     --accent-light: #10b981;
     --accent-bg:    #ecfdf5;
     --indigo:       #4f46e5;
     --indigo-bg:    #eef2ff;
-    --red:          #dc2626;
+    --red:          #b91c1c;
     --orange:       #d97706;
     --link:         #2563eb;
     --code-bg:      #f1f5f9;
@@ -129,8 +129,8 @@ description: "We propose a simple method to unlock the value of failed agent tra
     margin: 2rem 0 0.6rem;
   }
 
-  a { color: var(--link); text-decoration: none; }
-  a:hover { text-decoration: underline; }
+  a { color: var(--link); text-decoration: underline; text-underline-offset: 0.12em; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-thickness: 2px; }
 
   strong { font-weight: 700; }
   em { font-style: italic; }
@@ -237,8 +237,8 @@ description: "We propose a simple method to unlock the value of failed agent tra
     line-height: 1.65;
     overflow-x: auto;
   }
-  .prompt-block .comment { color: #64748b; }
-  .prompt-block .tag     { color: #7dd3fc; }
+  .prompt-block .comment { color: #94a3b8; }
+  .prompt-block .tag     { color: #bae6fd; background: transparent; padding: 0; }
   .prompt-block .wrong   { color: #fca5a5; }
   .prompt-block .note    { color: #86efac; }
 
@@ -623,7 +623,7 @@ description: "We propose a simple method to unlock the value of failed agent tra
         </tr>
         <!-- Group separator: TLDR 1 -->
         <tr>
-          <td colspan="4" style="background:#eff6ff;padding:7px 14px;font-family:var(--font-ui);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#3b82f6;border-top:2px solid #bfdbfe;border-bottom:1px solid #bfdbfe;">
+          <td colspan="4" style="background:#eff6ff;padding:7px 14px;font-family:var(--font-ui);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#1d4ed8;border-top:2px solid #bfdbfe;border-bottom:1px solid #bfdbfe;">
             Effect 1: Exploration &mdash; Negatives → more thorough exploration
           </td>
         </tr>
