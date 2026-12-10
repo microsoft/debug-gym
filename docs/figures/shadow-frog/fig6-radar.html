@@ -15,7 +15,7 @@
   .side { padding-top: 18px; }
   .controls { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 6px;
               padding: 10px 12px; font-size: 12px; color: #1a1a2e; margin-bottom: 10px; }
-  .controls .label { font-size: 10.5px; color: #6b7280; text-transform: uppercase;
+  .controls .label { font-size: 10.5px; display: block; color: #6b7280; text-transform: uppercase;
                      letter-spacing: 0.04em; margin-bottom: 4px; font-weight: 600; }
   .controls select { width: 100%; padding: 4px 6px; font-size: 12.5px;
                      border: 1px solid #d1d5db; border-radius: 4px; background: #fff; }
@@ -23,13 +23,13 @@
   .delta-table .row { display: flex; justify-content: space-between;
                       padding: 3px 0; border-bottom: 1px dotted #e5e7eb; }
   .delta-table .row:last-child { border-bottom: none; }
-  .delta-table .pos { color: #16a34a; font-weight: 600; }
+  .delta-table .pos { color: #15803d; font-weight: 600; }
   .delta-table .neg { color: #b45309; font-weight: 600; }
   .legend { display: flex; justify-content: center; gap: 22px;
             font-size: 12px; color: #1a1a2e; margin-top: 6px; }
   .legend-item { display: flex; align-items: center; gap: 6px; }
   .legend-swatch { width: 22px; height: 3px; border-radius: 2px; }
-  .note { text-align: center; font-size: 10.5px; color: #9ca3af; margin-top: 6px; }
+  .note { text-align: center; font-size: 10.5px; color: #6b7280; margin-top: 6px; }
   .rubric-item { margin-bottom: 2px; font-size: 11px; line-height: 1.5; color: #374151; }
   .rubric-item:last-child { margin-bottom: 0; }
   @media (max-width: 720px) {
@@ -54,7 +54,7 @@
   </div>
   <div class="side">
     <div class="controls">
-      <div class="label">Judge</div>
+      <label class="label" for="judgeSelect">Judge</label>
       <select id="judgeSelect">
         <option value="opus46">Claude Opus 4.6</option>
         <option value="opus47">Claude Opus 4.7</option>
