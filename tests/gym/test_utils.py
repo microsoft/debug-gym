@@ -201,6 +201,19 @@ def test_extract_reward_from_pytest_output():
     assert extract_reward_from_pytest_output(message_0) == 0
 
 
+@pytest.mark.parametrize(
+    "summary, expected",
+    [
+        ("=== 1 failed in 0.01s ===", 0),
+        ("=== 1 failed, 2 passed in 0.02s ===", 2),
+        ("3 passed in 0.03s", 3),
+    ],
+)
+def test_extract_reward_ignores_printed_pass_counts(summary, expected):
+    output = f"99 passed\n{summary}\n"
+    assert extract_reward_from_pytest_output(output) == expected
+
+
 def test_filter_non_utf8():
     """Test the filter_non_utf8 function with various inputs."""
 
