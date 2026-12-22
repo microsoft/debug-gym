@@ -78,10 +78,13 @@ def extract_max_score_from_pytest_output(output):
 
 
 def extract_reward_from_pytest_output(output):
-    # We extract the number of tests passed from the pytest output.
-    # The number of tests passed is the reward.
-    # e.g. ========================= 25 failed in 0.06s =========================
-    # e.g. ========================= 23 failed, 2 passed in 0.06s =========================
+    # With pytest -s, test output can contain its own "N passed" messages.
+    # Prefer the final timed summary, keeping support for bare counts.
+    for line in reversed(output.splitlines()):
+        if re.match(r"^\d+ .* in \d+(?:\.\d+)?s\b", line.strip("= ")):
+            output = line
+            break
+
     match = re.search(r"(\d+) passed", output)
     if match:
         return int(match.group(1))
