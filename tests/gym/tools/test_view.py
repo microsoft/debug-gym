@@ -403,3 +403,42 @@ def test_view_unrecoverable_terminal_error_is_reraised(env):
     ):
         with pytest.raises(UnrecoverableTerminalError):
             view_tool.use(env, path="main.py")
+
+
+def test_view_exceeding_max_chars_is_refused(env):
+    env.get_tool("view").max_chars = 100
+    view_call = ToolCall(
+        id="view_id",
+        name="view",
+        arguments={"path": "ten_lines.py"},
+    )
+    env_info = env.step(view_call)
+    observation = env_info.step_observation.observation
+    assert env_info.step_observation.source == "view"
+    assert observation.startswith(
+        "View of `ten_lines.py` lines 1-10 of 10 total lines was not shown"
+    )
+    assert "exceeds the maximum of 100 characters" in observation
+    assert "about 4 lines fit" in observation
+    assert "Line 1'" not in observation
+
+    # A smaller range that fits within the limit is shown.
+    view_call.arguments = {"path": "ten_lines.py", "start": 1, "end": 3}
+    env_info = env.step(view_call)
+    assert env_info.step_observation.observation.startswith(
+        "Viewing `ten_lines.py`, lines 1-3 of 10 total lines."
+    )
+
+
+@pytest.mark.parametrize("max_chars", [None, 0])
+def test_view_max_chars_disabled(env, max_chars):
+    env.get_tool("view").max_chars = max_chars
+    view_call = ToolCall(
+        id="view_id",
+        name="view",
+        arguments={"path": "ten_lines.py"},
+    )
+    env_info = env.step(view_call)
+    assert env_info.step_observation.observation.startswith(
+        "Viewing `ten_lines.py`, lines 1-10 of 10 total lines."
+    )
