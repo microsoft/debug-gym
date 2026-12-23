@@ -40,6 +40,18 @@ class ViewTool(EnvironmentTool):
         },
     }
 
+    def __init__(self, max_chars: int | None = 256_000):
+        """
+        Args:
+            max_chars (int | None): Maximum number of characters of file content
+                (including line-number annotations) a single view may return.
+                Larger views are refused with guidance to request a smaller line
+                range, so one oversized file cannot flood the agent's context.
+                Set to None or 0 to disable the limit.
+        """
+        super().__init__()
+        self.max_chars = max_chars
+
     def use(
         self,
         environment,
@@ -120,6 +132,21 @@ class ViewTool(EnvironmentTool):
                 breakpoints_message = (
                     " B indicates breakpoint before a certain line of code."
                 )
+
+        if self.max_chars and len(display_content) > self.max_chars:
+            num_selected = e - s
+            lines_that_fit = max(
+                1, num_selected * self.max_chars // len(display_content)
+            )
+            return Observation(
+                self.name,
+                f"View of `{new_file}` lines {s + 1}-{e} of {len(file_lines)} total lines "
+                f"was not shown: the content is {len(display_content)} characters, "
+                f"which exceeds the maximum of {self.max_chars} characters. "
+                f"Use `start` and `end` to view a smaller range "
+                f"(about {lines_that_fit} lines fit), "
+                f"or search for the specific content you need (e.g., with grep).",
+            )
 
         line_numbers = (
             f" lines {s + 1}-{e} of {len(file_lines)} total lines."
