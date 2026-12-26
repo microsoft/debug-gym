@@ -76,6 +76,7 @@ def run_agent(args, task_name: str, task_data: dict, config: dict):
                     status=status,
                 )
                 task_logger.debug(f"Skipping {task_name}, already done.")
+                return
 
         max_retries = args.max_retries
 
