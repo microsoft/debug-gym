@@ -136,11 +136,17 @@ class DockerTerminal(Terminal):
 
     def new_shell_session(self):
         self._ensure_container_running()
+        # docker exec runs on the host. Use the same connection settings as
+        # docker.from_env(). The container already has its own environment.
+        session_env = {"PS1": self.env_vars["PS1"]}
+        for name in ("PATH", "DOCKER_HOST", "DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH"):
+            if name in os.environ:
+                session_env[name] = os.environ[name]
         session = ShellSession(
             shell_command=self.default_shell_command,
             session_commands=[DISABLE_ECHO_COMMAND] + self.session_commands,
             working_dir=".",
-            env_vars=self.env_vars,
+            env_vars=session_env,
             logger=self.logger,
         )
         self.sessions.append(session)

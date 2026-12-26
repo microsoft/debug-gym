@@ -170,25 +170,24 @@ class ShellSession:
                 )
 
             try:
-                data = os.read(self.filedescriptor, read_length).decode(
-                    "utf-8", errors="ignore"
-                )
-                if data:
-                    output += data
-                    if read_until and read_until in output:
-                        break
-                else:
-                    time.sleep(0.01)
+                data = os.read(self.filedescriptor, read_length)
             except BlockingIOError:
                 time.sleep(0.1)
                 continue
             except OSError as e:
-                if e.errno == errno.EIO:
-                    self.is_closed = True
-                    self.logger.debug("End of file reached while reading from PTY.")
-                    break
-                if e.errno != errno.EAGAIN:
+                if e.errno != errno.EIO:
                     raise
+                # A closed PTY raises EIO on Linux and returns EOF on macOS.
+                data = b""
+
+            if not data:
+                self.is_closed = True
+                self.logger.debug("End of file reached while reading from PTY.")
+                break
+
+            output += data.decode("utf-8", errors="ignore")
+            if read_until and read_until in output:
+                break
 
         output = output.replace(read_until, "").strip()
         if strip_output:

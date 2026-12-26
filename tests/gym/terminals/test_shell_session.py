@@ -1,3 +1,4 @@
+import os
 import platform
 
 import pytest
@@ -43,6 +44,18 @@ def test_shell_session_run(tmp_path):
 
     output = session_1.run("echo $TEST_VAR", timeout=5)
     assert output == "TestVar"
+
+
+def test_shell_session_returns_output_at_eof():
+    # A pipe exercises the empty read of a closed macOS PTY on Linux too.
+    shell = ShellSession(shell_command="/bin/bash", working_dir=".")
+    shell.filedescriptor, writer = os.pipe()
+    try:
+        with os.fdopen(writer, "wb") as stream:
+            stream.write(b"command not found\n")
+        assert shell.read(timeout=1) == "command not found"
+    finally:
+        shell.close()
 
 
 def test_shell_session_timeout(tmp_path):

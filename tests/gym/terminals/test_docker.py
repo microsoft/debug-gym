@@ -1,5 +1,6 @@
 import os
 import time
+from unittest.mock import Mock, patch
 
 import docker
 import pytest
@@ -12,6 +13,32 @@ from debug_gym.gym.terminals.terminal import (
     DISABLE_ECHO_COMMAND,
     UnrecoverableTerminalError,
 )
+
+
+@pytest.mark.parametrize(
+    "host",
+    [
+        {"PATH": "/host/bin"},
+        {
+            "PATH": "/host/bin",
+            "DOCKER_HOST": "tcp://docker.example:2376",
+            "DOCKER_TLS_VERIFY": "1",
+            "DOCKER_CERT_PATH": "/host/certs",
+        },
+    ],
+)
+def test_shell_session_uses_host_docker_settings(monkeypatch, host):
+    terminal = DockerTerminal(
+        env_vars={"PATH": "/container/bin", "DOCKER_HOST": "unix:///container.sock"}
+    )
+    monkeypatch.setattr(terminal, "setup_container", lambda: Mock(status="running"))
+    container_env = terminal.env_vars.copy()
+
+    with patch.dict(os.environ, {**host, "UNRELATED_HOST_VAR": "ignored"}, clear=True):
+        session = terminal.new_shell_session()
+
+    assert session.env_vars == {"PS1": DEFAULT_PS1, **host}
+    assert terminal.env_vars == container_env
 
 
 @pytest.if_docker_running
