@@ -10,6 +10,7 @@ from debug_gym.agents.base_agent import (
     create_agent,
     register_agent,
 )
+from debug_gym.agents.utils import save_trajectory
 from debug_gym.gym.terminals.terminal import UnrecoverableTerminalError
 from debug_gym.gym.tools.tool import ToolCall
 from debug_gym.llms.base import LLMResponse
@@ -551,16 +552,60 @@ class TestBaseAgentRunReplayActions:
         # Mock the step method to track if it's called
         agent.step = MagicMock()
 
-        agent.run(mock_env, replay_actions=replay_actions)
+        trajectory = agent.run(mock_env, replay_actions=replay_actions)
 
         # step() should NOT have been called since we had replay actions
         agent.step.assert_not_called()
+        assert trajectory["peak_prompt_tokens"] is None
 
         # env.step should have been called with replay action tools
         assert mock_env.step.call_count == 2
         calls = mock_env.step.call_args_list
         assert calls[0][0][0].id == "replay_1"
         assert calls[1][0][0].id == "replay_2"
+
+    def test_prompt_size_and_duration_survive_saving(
+        self, mock_env, mock_llm, build_env_info, tmp_path
+    ):
+        logger = MagicMock()
+        agent = BaseAgent(llm=mock_llm, logger=logger)
+        mock_env.reset.return_value = build_env_info()
+        mock_env.step.side_effect = [build_env_info(), build_env_info(terminated=True)]
+        tool = ToolCall(id="call", name="view", arguments={})
+        replay = LLMResponse(
+            [], tool=tool, prompt_token_count=80, response_token_count=4
+        )
+        mock_llm.return_value = LLMResponse(
+            [], tool=tool, prompt_token_count=60, response_token_count=3
+        )
+
+        with patch("debug_gym.agents.base_agent.perf_counter", side_effect=[10, 12.5]):
+            trajectory = agent.run(mock_env, replay_actions=[replay])
+
+        last_step = logger.info.call_args.args[0]
+        assert "Prompt: 60 tokens" in last_step
+        assert "Tokens: 140 in / 7 out" in last_step
+        assert trajectory["peak_prompt_tokens"] == 80
+        assert trajectory["duration_seconds"] == 2.5
+        save_trajectory(agent, tmp_path, logger)
+        assert json.loads((tmp_path / "trajectory.json").read_text()) == trajectory
+
+        mock_env.reset.return_value = build_env_info(resolved=True)
+        assert agent.run(mock_env)["peak_prompt_tokens"] is None
+
+    def test_duration_on_error_and_on_reset(self, mock_env, mock_llm, build_env_info):
+        agent = BaseAgent(llm=mock_llm, logger=MagicMock())
+        mock_env.reset.side_effect = [build_env_info(), build_env_info(resolved=True)]
+        mock_llm.side_effect = RuntimeError("interrupted")
+        with patch(
+            "debug_gym.agents.base_agent.perf_counter", side_effect=[1, 4, 10, 11]
+        ):
+            with pytest.raises(RuntimeError, match="interrupted"):
+                agent.run(mock_env)
+            assert agent.build_trajectory()["duration_seconds"] == 3
+            trajectory = agent.run(mock_env)
+        assert trajectory["duration_seconds"] == 1
+        assert trajectory["peak_prompt_tokens"] is None
 
     def test_run_switches_to_step_after_replay_exhausted(
         self, mock_env, mock_env_info, mock_llm

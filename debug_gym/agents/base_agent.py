@@ -2,6 +2,7 @@ import json
 import os
 import uuid
 from dataclasses import MISSING, asdict, dataclass, field, fields
+from time import perf_counter
 from typing import Any, Dict, List
 
 from jinja2 import Environment, FileSystemLoader, Template
@@ -105,6 +106,8 @@ class BaseAgent:
         self.logger = logger or DebugGymLogger("debug-gym")
         self.llm = llm
         self.env = None
+        self.peak_prompt_tokens: int | None = None
+        self.duration_seconds: float | None = None
         # Args prompts take priority over class-level prompts if explicitly set
         if self.args.system_prompt is not None:
             self.system_prompt = str(self.args.system_prompt)
@@ -328,7 +331,11 @@ class BaseAgent:
         return next_info
 
     def build_trajectory(self) -> Dict[str, Any]:
-        """Return the trajectory as a JSON-serializable dict without writing it."""
+        """Return the trajectory as a JSON-serializable dict without writing it.
+
+        The peak counts the largest reported prompt, including replayed steps.
+        Duration covers this run from reset through the last action, including replay.
+        """
         tools = [f"{tool.name}({tool.arguments})" for tool in self.env.tools]
         json_output = {
             "problem": self.env.task_name,
@@ -336,6 +343,8 @@ class BaseAgent:
             "tools": self.llm.define_tools(self.env.tools) if self.llm else tools,
             "uuid": self.args.uuid,
             "success": self.env.resolved,
+            "peak_prompt_tokens": self.peak_prompt_tokens,
+            "duration_seconds": self.duration_seconds,
             "log": [],
             "agent_type": self.__class__.__name__,
             "logger": str(self.logger.log_file),
@@ -364,6 +373,19 @@ class BaseAgent:
         Returns:
             The trajectory as a JSON-serializable dict.
         """
+        self.peak_prompt_tokens = None
+        self.duration_seconds = None
+        start = perf_counter()
+        try:
+            self._run_loop(env, debug, reset_env, replay_actions)
+        finally:
+            # The runner also saves partial trajectories after a failed attempt.
+            self.duration_seconds = perf_counter() - start
+        return self.build_trajectory()
+
+    def _run_loop(
+        self, env: RepoEnv, debug: bool, reset_env: bool, replay_actions: list | None
+    ) -> None:
         info = None
         step = 0
         replay_actions = replay_actions or []
@@ -388,7 +410,7 @@ class BaseAgent:
                 max_score=info.max_score,
                 status="resolved",
             )
-            return self.build_trajectory()
+            return
 
         highscore = info.score
         total_input_tokens = 0
@@ -413,9 +435,13 @@ class BaseAgent:
             else:
                 agent_response = self.step(info)
 
-            if agent_response.token_usage:
-                total_input_tokens += agent_response.token_usage.prompt
-                total_output_tokens += agent_response.token_usage.response
+            usage = agent_response.token_usage
+            if usage:
+                total_input_tokens += usage.prompt
+                total_output_tokens += usage.response
+                self.peak_prompt_tokens = max(
+                    self.peak_prompt_tokens or 0, usage.prompt
+                )
 
             info = self.execute_action(agent_response)
 
@@ -432,6 +458,8 @@ class BaseAgent:
             highscore = max(highscore, info.score)
             msg = f"Step {step} | Score: {info.score}/{info.max_score or '-'} [Best: {highscore}]"
             msg += f" | Tokens: {total_input_tokens} in / {total_output_tokens} out"
+            if usage:
+                msg += f" | Prompt: {usage.prompt} tokens"
             if should_stop:
                 msg += f" | Stopping Reason: {reason}"
             self.logger.info(msg)
@@ -444,8 +472,6 @@ class BaseAgent:
                 max_score=info.max_score,
                 status=status,
             )
-
-        return self.build_trajectory()
 
 
 def create_agent(config: Dict[str, Any], **kwargs) -> BaseAgent:
